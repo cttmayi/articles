@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="第一篇文章，用于说明如何发布 HTML 文章。">
+    <title>开始写第一篇文章｜我的文章</title>
+    <link rel="stylesheet" href="../assets/style.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="site-title" href="../index.html">我的文章</a>
+    </header>
+
+    <main>
+      <article class="post">
+        <p class="back-link"><a href="../index.html">← 返回文章列表</a></p>
+        <header class="post-header">
+          <p class="post-date"><time datetime="2026-12-23">2026 年 12 月 23 日</time></p>
+          <h1>开始写第一篇文章</h1>
+          <p class="post-summary">这是一篇示例文章，用来展示页面样式，也方便你照着它创建下一篇。</p>
+        </header>
+
+        <p>这是一个完全静态的 HTML 站点。每一篇文章都是一个独立的 HTML 文件，不需要数据库，也不需要构建工具。</p>
+
+        <h2>怎样写下一篇</h2>
+
+        <p>复制 <code>posts/hello-world.html</code>，改个文件名，比如 <code>posts/my-second-post.html</code>，再修改标题和正文。最后在 <code>index.html</code> 里加一张文章卡片。</p>
+
+        <blockquote>
+          <p>先把文章发出去，再慢慢优化样式。写作本身比工具重要。</p>
+        </blockquote>
+
+        <h2>常见写法</h2>
+
+        <ul>
+          <li>普通段落直接写在 <code>&lt;p&gt;</code> 标签里。</li>
+          <li>小标题使用 <code>&lt;h2&gt;</code>，更小的标题使用 <code>&lt;h3&gt;</code>。</li>
+          <li>图片放在 <code>assets/</code> 目录，再用相对路径引用。</li>
+          <li>引用别人的内容时，使用 <code>&lt;blockquote&gt;</code> 并注明来源。</li>
+        </ul>
+
+        <pre><code>.post-card {
+  padding: 24px;
+  border-radius: 12px;
+}</code></pre>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <p>由 GitHub Pages 发布</p>
+    </footer>
+  </body>
+</html>
