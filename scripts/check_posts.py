@@ -12,7 +12,9 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 POSTS_DIR = ROOT / "posts"
 INDEX = ROOT / "index.html"
+ABOUT = ROOT / "about.html"
 STYLESHEET = ROOT / "assets" / "style.css"
+GITHUB_URL = "https://github.com/cttmayi/articles"
 POST_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.html$")
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 VOID_TAGS = {
@@ -37,6 +39,10 @@ class PageParser(HTMLParser):
         self.class_counts: Counter[str] = Counter()
         self.card_hrefs: list[tuple[int, str]] = []
         self.back_link_hrefs: list[tuple[int, str]] = []
+        self.site_nav_hrefs: list[tuple[int, str]] = []
+        self.article_toc_hrefs: list[tuple[int, str]] = []
+        self.ids: list[tuple[int, str]] = []
+        self.body_classes: set[str] = set()
         self.title_parts: list[str] = []
         self.h1_parts: list[str] = []
         self.title = ""
@@ -62,6 +68,12 @@ class PageParser(HTMLParser):
 
         for class_name in classes:
             self.class_counts[class_name] += 1
+
+        if tag == "body":
+            self.body_classes.update(classes)
+        element_id = attr_map.get("id", "").strip()
+        if element_id:
+            self.ids.append((line, element_id))
 
         if tag == "html":
             self.html_langs.append(attr_map.get("lang", ""))
@@ -90,6 +102,10 @@ class PageParser(HTMLParser):
                 self.card_hrefs.append((line, href))
             if href and (self._has_ancestor_class("back-link") or "back-link" in classes):
                 self.back_link_hrefs.append((line, href))
+            if href and (self._has_ancestor_class("site-nav") or "site-nav" in classes):
+                self.site_nav_hrefs.append((line, href))
+            if href and (self._has_ancestor_class("article-toc") or "article-toc" in classes):
+                self.article_toc_hrefs.append((line, href))
 
         if tag == "time":
             self.times.append((line, attr_map.get("datetime", "").strip()))
@@ -170,6 +186,51 @@ def validate_common(path: Path, text: str, parser: PageParser, errors: list[str]
         problem = check_local_url(path, url)
         if problem:
             errors.append(f"{rel}:{line}: {attr} {problem}")
+    id_counts = Counter(value for _, value in parser.ids)
+    for element_id, count in id_counts.items():
+        if count > 1:
+            errors.append(f"{rel}: 页面中 id=\"{element_id}\" 重复出现 {count} 次")
+    validate_site_nav(path, parser, errors)
+
+
+def validate_site_nav(path: Path, parser: PageParser, errors: list[str]) -> None:
+    rel = path.relative_to(ROOT)
+    if parser.class_counts["site-brand"] != 1:
+        errors.append(f"{rel}: 必须有一个 .site-brand 站点标识")
+    if parser.class_counts["site-nav"] != 1:
+        errors.append(f"{rel}: 必须有一个 .site-nav 主导航")
+        return
+
+    prefix = "../" if path.parent != ROOT else ""
+    expected = [f"{prefix}index.html", f"{prefix}about.html", GITHUB_URL]
+    actual = [href for _, href in parser.site_nav_hrefs]
+    if actual != expected:
+        errors.append(
+            f"{rel}: 主导航必须依次链接文章、关于和 GitHub（应为 {', '.join(expected)}）"
+        )
+
+
+def validate_article_toc(path: Path, parser: PageParser, errors: list[str]) -> None:
+    rel = path.relative_to(ROOT)
+    toc_count = parser.class_counts["article-toc"]
+    if toc_count == 0:
+        return
+    if toc_count != 1:
+        errors.append(f"{rel}: 只能有一个 .article-toc 文章目录")
+    if "has-toc" not in parser.body_classes:
+        errors.append(f"{rel}: 含文章目录的页面必须在 <body> 上添加 has-toc 类")
+    if parser.class_counts["post-layout"] != 1:
+        errors.append(f"{rel}: 文章目录必须放在一个 .post-layout 容器中")
+    if not parser.article_toc_hrefs:
+        errors.append(f"{rel}: 文章目录不能为空")
+        return
+
+    targets = {value for _, value in parser.ids}
+    for line, href in parser.article_toc_hrefs:
+        if not href.startswith("#") or href == "#":
+            errors.append(f"{rel}:{line}: 文章目录只能链接到当前页面的章节锚点")
+        elif unquote(href[1:]) not in targets:
+            errors.append(f"{rel}:{line}: 文章目录指向的章节不存在：{href}")
 
 
 def validate_post(path: Path, errors: list[str]) -> None:
@@ -179,6 +240,7 @@ def validate_post(path: Path, errors: list[str]) -> None:
 
     text, parser = parse_page(path)
     validate_common(path, text, parser, errors)
+    validate_article_toc(path, parser, errors)
 
     descriptions = [value for value in parser.meta_descriptions if value]
     if len(descriptions) != 1:
@@ -247,6 +309,23 @@ def validate_index(errors: list[str]) -> None:
             errors.append(f"index.html: 卡片指向不存在的文章：{href}")
 
 
+def validate_about(errors: list[str]) -> None:
+    if not ABOUT.is_file():
+        errors.append("about.html: 文件不存在")
+        return
+    text, parser = parse_page(ABOUT)
+    validate_common(ABOUT, text, parser, errors)
+    descriptions = [value for value in parser.meta_descriptions if value]
+    if len(descriptions) != 1:
+        errors.append("about.html: 必须有一个非空的 meta description")
+    if parser.stylesheets != ["assets/style.css"]:
+        errors.append("about.html: 必须只引用公共样式 assets/style.css")
+    if parser.class_counts["post"] != 1:
+        errors.append("about.html: 必须有一个 <article class=\"post\">")
+    if len(parser.h1s) != 1 or not parser.h1s[0][1]:
+        errors.append("about.html: 必须有一个非空的 <h1>")
+
+
 def main() -> int:
     if not STYLESHEET.is_file():
         print("检查失败：缺少公共样式文件 assets/style.css", file=sys.stderr)
@@ -260,6 +339,7 @@ def main() -> int:
     for post in post_files:
         validate_post(post, errors)
     validate_index(errors)
+    validate_about(errors)
 
     if errors:
         print(f"检查失败，共有 {len(errors)} 个问题：", file=sys.stderr)

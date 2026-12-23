@@ -27,14 +27,31 @@ python3 scripts/new_post.py "我为什么写 HTML 文章" why-html --description
 每篇文章保留模板中的这些部分：
 
 - `<head>` 里的字符集、视口、描述、标题和公共样式表
-- 顶部站点名称与“返回文章列表”链接
+- 顶部站点标识和主导航（文章、关于、GitHub）
+- 正文顶部的“返回文章列表”链接
 - `<header class="post-header">` 里的日期、唯一的一级标题和摘要
 - `<article class="post">` 里的正文
 - 底部站点页脚
 
 一篇正文只有一个 `<h1>`。文章内部的章节从 `<h2>` 开始，小节使用 `<h3>`，不要为了字号跳过层级。
 
-## 3. 样式只写进公共 CSS
+## 3. 全站导航保持一致
+
+所有页面使用同一套顶部导航：
+
+```html
+<nav class="site-nav" aria-label="主导航">
+  <a href="../index.html" aria-current="true">文章</a>
+  <a href="../about.html">关于</a>
+  <a href="https://github.com/cttmayi/articles" target="_blank" rel="noopener noreferrer">GitHub<span aria-hidden="true"> ↗</span></a>
+</nav>
+```
+
+首页位于站点根目录，链接使用 `index.html` 和 `about.html`；`posts/` 里的文章使用 `../index.html` 和 `../about.html`。首页的“文章”和关于页的“关于”使用 `aria-current="page"`，文章页的“文章”使用 `aria-current="true"` 表示当前栏目。
+
+导航的顺序和链接会由检查脚本验证，不要在各页面自行增删项目。
+
+## 4. 样式只写进公共 CSS
 
 文章 HTML 中禁止：
 
@@ -44,7 +61,7 @@ python3 scripts/new_post.py "我为什么写 HTML 文章" why-html --description
 
 需要固定强调、图片说明、引用、代码块或表格时，使用现有语义标签和样式。确实需要全站新样式时，先改 `assets/style.css`，这样所有文章会一起受益。
 
-## 4. 正文使用固定组件
+## 5. 正文使用固定组件
 
 ### 段落和标题
 
@@ -93,19 +110,30 @@ python3 scripts/new_post.py "我为什么写 HTML 文章" why-html --description
 
 ### 长文目录
 
-长文章可以使用公共的可折叠目录，目录层级与正文的 `<h2>` 对应：
+长文章应在桌面端左侧显示固定的章节目录，窄屏时目录自动回到正文上方并保持可折叠。使用方式是在 `<body>` 加 `has-toc` 类，并把目录和正文放进同一个 `.post-layout`：
 
 ```html
-<details class="article-toc" open>
-  <summary>文章目录</summary>
-  <ol>
-    <li><a href="#section-one">第一节</a></li>
-    <li><a href="#section-two">第二节</a></li>
-  </ol>
-</details>
+<body class="has-toc">
+  ...
+  <main>
+    <div class="post-layout">
+      <details class="article-toc" open>
+        <summary>文章目录</summary>
+        <ol>
+          <li><a href="#section-one">第一节</a></li>
+          <li><a href="#section-two">第二节</a></li>
+        </ol>
+      </details>
+
+      <article class="post">
+        ...正文...
+      </article>
+    </div>
+  </main>
+</body>
 ```
 
-对应章节标题要带相同的 `id`，例如 `<h2 id="section-one">第一节</h2>`。
+对应章节标题要带相同的 `id`，例如 `<h2 id="section-one">第一节</h2>`。目录通常列出所有主要 `<h2>`，也可以加入重要的 `<h3>`。检查脚本会验证目录中的每个锚点都真实存在，而且页面内不能出现重复的 `id`。
 
 ### 摘要、文章信息和来源
 
@@ -151,19 +179,19 @@ python3 scripts/new_post.py "我为什么写 HTML 文章" why-html --description
 </div>
 ```
 
-## 5. 日期和摘要
+## 6. 日期和摘要
 
 - 日期使用 `YYYY-MM-DD` 格式，与页面显示的“2026 年 12 月 24 日”保持一致。
 - 摘要控制在一两句话，说明文章解决什么问题或讲什么内容。
 - 在 `index.html` 中，文章列表按从新到旧排列。
 
-## 6. 链接
+## 7. 链接
 
 - 站内链接使用相对路径，例如 `posts/why-html.html` 或 `../index.html`。
 - 站外链接使用完整的 `https://` 地址。
 - 链接文字要说明点击后会看到什么，避免只写“点击这里”。
 
-## 7. 提交前自动检查
+## 8. 提交前自动检查
 
 手动运行检查：
 
@@ -175,6 +203,8 @@ python3 scripts/check_posts.py
 
 - 文章文件名符合小写英文连字符规则
 - 每篇文章都包含完整的页面结构和唯一的一级标题
+- 每个页面都包含一致的文章、关于和 GitHub 导航
+- 长文目录使用左侧固定布局，所有章节锚点真实存在且不重复
 - 标题、日期和摘要没有缺失
 - 没有行内样式或 `<style>` 标签
 - 所有站内链接和图片路径真实存在
