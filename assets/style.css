@@ -98,6 +98,60 @@ main {
   color: var(--muted);
 }
 
+.post .post-meta {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+.translation-note {
+  margin-top: 18px;
+  padding: 12px 15px;
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.article-toc {
+  margin: 30px 0 38px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 0.93rem;
+}
+
+.article-toc summary {
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 650;
+}
+
+.post .article-toc ol {
+  margin: 12px 0 0;
+  padding-left: 1.4em;
+  columns: 2;
+  column-gap: 28px;
+}
+
+.article-toc li {
+  margin: 3px 0;
+  break-inside: avoid;
+}
+
+.article-toc a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.article-toc a:hover {
+  color: var(--accent);
+}
+
 .read-more {
   font-size: 0.95rem;
   text-decoration: none;
@@ -139,6 +193,32 @@ main {
   font-size: 1.15rem;
 }
 
+.summary-line {
+  margin: 27px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.post blockquote p {
+  margin-bottom: 0;
+  font-weight: 600;
+}
+
+.original-text {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.55;
+}
+
 code {
   padding: 0.14em 0.35em;
   border-radius: 4px;
@@ -174,6 +254,63 @@ img {
   border-radius: 8px;
 }
 
+video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: #141413;
+}
+
+figure {
+  margin: 2em 0;
+}
+
+figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+hr {
+  margin: 2.4em 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 0 0 1.35em;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+th,
+td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: var(--surface);
+  font-weight: 650;
+}
+
+.post .source-note {
+  margin-top: 2.2em;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
 .site-footer {
   margin-top: 64px;
   padding: 28px 0 40px;
@@ -193,5 +330,13 @@ img {
 
   .post-card {
     padding: 22px;
+  }
+
+  .article-toc {
+    padding: 14px 16px;
+  }
+
+  .post .article-toc ol {
+    columns: 1;
   }
 }

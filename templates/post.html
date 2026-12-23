@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="{{DESCRIPTION}}">
+    <title>{{TITLE}}｜我的文章</title>
+    <link rel="stylesheet" href="../assets/style.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="site-title" href="../index.html">我的文章</a>
+    </header>
+
+    <main>
+      <article class="post">
+        <p class="back-link"><a href="../index.html">← 返回文章列表</a></p>
+        <header class="post-header">
+          <p class="post-date"><time datetime="{{DATE_ISO}}">{{DATE_DISPLAY}}</time></p>
+          <h1>{{TITLE}}</h1>
+          <p class="post-summary">{{DESCRIPTION}}</p>
+        </header>
+
+{{BODY}}
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <p>由 GitHub Pages 发布</p>
+    </footer>
+  </body>
+</html>

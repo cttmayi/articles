@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+set -eu
+
+python3 "$(git rev-parse --show-toplevel)/scripts/check_posts.py"
