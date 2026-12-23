@@ -29,7 +29,7 @@ python3 scripts/new_post.py "我为什么写 HTML 文章" why-html --description
 - `<head>` 里的字符集、视口、描述、标题和公共样式表
 - 顶部站点标识和主导航（文章、关于、GitHub）
 - 正文顶部的“返回文章列表”链接
-- `<header class="post-header">` 里的日期、唯一的一级标题和摘要
+- 位于 `.post-layout` 外部的 `<header class="post-header">`，包含日期、唯一的一级标题和摘要
 - `<article class="post">` 里的正文
 - 底部站点页脚
 
@@ -62,6 +62,10 @@ python3 scripts/new_post.py "我为什么写 HTML 文章" why-html --description
 需要固定强调、图片说明、引用、代码块或表格时，使用现有语义标签和样式。确实需要全站新样式时，先改 `assets/style.css`，这样所有文章会一起受益。
 
 ## 5. 正文使用固定组件
+
+### 视觉风格
+
+全站采用原站文章引用的暖色编辑式设计：暖纸色背景、Georgia 与宋体风格的大号衬线标题、橙色强调色、细分隔线、带阴影的图片边框和留白充足的正文。新文章不要引入独立主题；如需调整视觉，只修改 `assets/style.css` 中的公共变量和规则。
 
 ### 段落和标题
 
@@ -116,6 +120,10 @@ python3 scripts/new_post.py "我为什么写 HTML 文章" why-html --description
 <body class="has-toc">
   ...
   <main>
+    <header class="post-header">
+      ...
+    </header>
+
     <div class="post-layout">
       <details class="article-toc" open>
         <summary>文章目录</summary>
@@ -135,6 +143,8 @@ python3 scripts/new_post.py "我为什么写 HTML 文章" why-html --description
 
 对应章节标题要带相同的 `id`，例如 `<h2 id="section-one">第一节</h2>`。目录通常列出所有主要 `<h2>`，也可以加入重要的 `<h3>`。检查脚本会验证目录中的每个锚点都真实存在，而且页面内不能出现重复的 `id`。
 
+标题区放在 `.post-layout` 外部，才能横跨整页；目录与正文位于下方两栏。正文的第一个一级标题仍然是页面唯一的一级标题。
+
 ### 摘要、文章信息和来源
 
 长文可以在正文开头使用一次重点摘要：
@@ -143,7 +153,7 @@ python3 scripts/new_post.py "我为什么写 HTML 文章" why-html --description
 <aside class="summary-line">用一两句话概括全文最重要的结论。</aside>
 ```
 
-翻译、转载或合写文章可以在文章头部添加作者和原文日期，由公共样式 `.post-meta` 负责排版。翻译说明使用 `<aside class="translation-note">`，文末来源和原文链接使用 `<p class="source-note">`。这些组件只能使用公共样式表中已经定义好的类名。
+翻译、转载或合写文章可以在文章头部添加一行 `.post-eyebrow` 栏目说明，再用 `.post-meta` 排版作者、原文日期和本站日期。翻译说明使用 `<aside class="translation-note">`，文末来源和原文链接使用 `<p class="source-note">`。这些组件只能使用公共样式表中已经定义好的类名。
 
 ### 视频
 

@@ -21,6 +21,19 @@
     </header>
 
     <main>
+      <p class="back-link"><a href="../index.html">← 返回文章列表</a></p>
+      <header class="post-header">
+        <p class="post-eyebrow">CLAUDE.DEV BLOG · 全文中文翻译</p>
+        <h1>安全地扩展多智能体团队规模：Claude Fable 5.2</h1>
+        <p class="post-summary">一支由 1,000 个智能体组成、运行 Claude Fable 5.2 早期版本的团队，如何借助通用工具、共享数据库和分层安全控制，复现费马大定理的形式化证明。</p>
+        <p class="post-meta">
+          <span>作者：Barry Zhang、Tianyi Peng、Elle Najt、Keller Scholl、Lance Martin</span>
+          <span>原文发表：2026 年 11 月 9 日</span>
+          <span>本站发布：<time datetime="2026-12-24">2026 年 12 月 24 日</time></span>
+        </p>
+        <aside class="translation-note">这是对 claude.dev 原文的完整中文翻译。为便于对照，角色名 <code>lead</code>、<code>helper</code>、<code>captain</code>，数据库表名和技术术语保留英文；图片与视频均为原文素材。<a href="https://claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/">查看英文原文</a>。</aside>
+      </header>
+
       <div class="post-layout">
         <details class="article-toc" open>
           <summary>文章目录</summary>
@@ -42,14 +55,6 @@
         </details>
 
         <article class="post">
-        <p class="back-link"><a href="../index.html">← 返回文章列表</a></p>
-        <header class="post-header">
-          <p class="post-date"><time datetime="2026-12-24">2026 年 12 月 24 日</time></p>
-          <h1>安全地扩展多智能体团队规模：Claude Fable 5.2</h1>
-          <p class="post-summary">一支由 1,000 个智能体组成、运行 Claude Fable 5.2 早期版本的团队，如何借助通用工具、共享数据库和分层安全控制，复现费马大定理的形式化证明。</p>
-          <p class="post-meta">作者：Barry Zhang、Tianyi Peng、Elle Najt、Keller Scholl、Lance Martin<br><span>原文发表：2026 年 11 月 9 日</span></p>
-          <aside class="translation-note">这是对 claude.dev 原文的完整中文翻译。为便于对照，角色名 <code>lead</code>、<code>helper</code>、<code>captain</code>，数据库表名和技术术语保留英文；图片与视频均为原文素材。<a href="https://claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/">查看英文原文</a>。</aside>
-        </header>
 
         <p id="intro">多智能体团队能够解决高难度、长周期的问题。<a href="https://www.anthropic.com/research/formalizing-fermats-last-theorem">今年 9 月</a>，我们发表了费马大定理的首个端到端形式化证明。它由数十个运行内部研究模型的智能体完成，该模型大致相当于 Claude Fable 5.1。那项工作依赖数学形式化平台 Prove2Me，也依赖一名研究人员的指导。在一项新的小型试验中，一支由 1,000 个智能体组成的团队运行 Claude Fable 5.2 的早期版本，在既没有 Prove2Me 脚手架、也没有研究人员指挥的情况下复现了这项证明。团队耗时 28.7 小时，输出 token 数量只有原来的三分之一，写出的证明长度只有原来的七分之一。</p>
 
