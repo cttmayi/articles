@@ -61,6 +61,8 @@ python3 scripts/new_post.py "我为什么写 HTML 文章" why-html --description
 
 需要固定强调、图片说明、引用、代码块或表格时，使用现有语义标签和样式。确实需要全站新样式时，先改 `assets/style.css`，这样所有文章会一起受益。
 
+GitHub Pages 会缓存样式表。修改公共样式后，要同步更新所有页面和 `templates/post.html` 中样式表链接的 `?v=` 版本号，例如从 `style.css?v=20261224-04` 改成 `style.css?v=20261224-05`，避免访客继续看到旧样式。
+
 ## 5. 正文使用固定组件
 
 ### 视觉风格
@@ -155,6 +157,10 @@ python3 scripts/new_post.py "我为什么写 HTML 文章" why-html --description
 
 翻译、转载或合写文章可以在文章头部添加一行 `.post-eyebrow` 栏目说明，再用 `.post-meta` 排版作者、原文日期和本站日期。翻译说明使用 `<aside class="translation-note">`，文末来源和原文链接使用 `<p class="source-note">`。这些组件只能使用公共样式表中已经定义好的类名。
 
+### 分享区
+
+每篇文章末尾包含 `.post-share` 分享区：手机端使用系统分享菜单，所有设备都可以复制链接，宽屏下可展开本地生成的二维码。分享区和新文章模板已经包含相关按钮，不要自行删除。分享脚本统一为 `assets/share.js`，二维码库为 `assets/vendor/qrcode.js`；脚本只操作当前页面 URL，不发送统计或跟踪请求。
+
 ### 视频
 
 视频统一放进 `assets/videos/`，在文章中使用：
@@ -214,6 +220,7 @@ python3 scripts/check_posts.py
 - 文章文件名符合小写英文连字符规则
 - 每篇文章都包含完整的页面结构和唯一的一级标题
 - 每个页面都包含一致的文章、关于和 GitHub 导航
+- 每篇文章都包含分享区，并加载本地分享脚本和二维码库
 - 长文目录使用左侧固定布局，所有章节锚点真实存在且不重复
 - 标题、日期和摘要没有缺失
 - 没有行内样式或 `<style>` 标签

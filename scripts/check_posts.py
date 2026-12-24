@@ -43,6 +43,7 @@ class PageParser(HTMLParser):
         self.article_toc_hrefs: list[tuple[int, str]] = []
         self.ids: list[tuple[int, str]] = []
         self.body_classes: set[str] = set()
+        self.script_srcs: list[str] = []
         self.title_parts: list[str] = []
         self.h1_parts: list[str] = []
         self.title = ""
@@ -109,6 +110,8 @@ class PageParser(HTMLParser):
 
         if tag == "time":
             self.times.append((line, attr_map.get("datetime", "").strip()))
+        if tag == "script" and attr_map.get("src", "").strip():
+            self.script_srcs.append(attr_map["src"].strip())
 
         if tag not in VOID_TAGS:
             self.stack.append(entry)
@@ -168,6 +171,13 @@ def check_local_url(base_file: Path, url: str) -> str | None:
     if not candidate.exists():
         return f"目标不存在：{url}"
     return None
+
+
+def has_stylesheet(parser: PageParser, expected_path: str) -> bool:
+    if len(parser.stylesheets) != 1:
+        return False
+    parsed = urlsplit(parser.stylesheets[0])
+    return parsed.path == expected_path and bool(parsed.query)
 
 
 def validate_common(path: Path, text: str, parser: PageParser, errors: list[str]) -> None:
@@ -247,8 +257,8 @@ def validate_post(path: Path, errors: list[str]) -> None:
         errors.append(f"{rel}: 必须有一个非空的 meta description")
     if not parser.title or not parser.title.endswith("｜我的文章"):
         errors.append(f"{rel}: <title> 必须为“文章标题｜我的文章”")
-    if parser.stylesheets != ["../assets/style.css"]:
-        errors.append(f"{rel}: 必须只引用公共样式 ../assets/style.css")
+    if not has_stylesheet(parser, "../assets/style.css"):
+        errors.append(f"{rel}: 必须只引用带版本参数的公共样式 ../assets/style.css?v=...")
     if parser.class_counts["post"] != 1:
         errors.append(f"{rel}: 必须有一个 <article class=\"post\">")
     if parser.class_counts["post-header"] != 1:
@@ -261,6 +271,11 @@ def validate_post(path: Path, errors: list[str]) -> None:
         errors.append(f"{rel}: 必须包含返回 ../index.html 的 .back-link 链接")
     if len(parser.times) != 1 or not ISO_DATE.fullmatch(parser.times[0][1]):
         errors.append(f"{rel}: 必须有且只有一个 YYYY-MM-DD 格式的 <time datetime>")
+    if parser.class_counts["post-share"] != 1:
+        errors.append(f"{rel}: 必须有一个 .post-share 分享区")
+    expected_scripts = ["../assets/vendor/qrcode.js", "../assets/share.js"]
+    if parser.script_srcs != expected_scripts:
+        errors.append(f"{rel}: 必须依次加载 {', '.join(expected_scripts)}")
     for line, _, src in parser.image_srcs:
         if src.startswith("../assets/images/") and not (path.parent / src).resolve().is_file():
             errors.append(f"{rel}:{line}: 图片不存在：{src}")
@@ -284,8 +299,8 @@ def validate_index(errors: list[str]) -> None:
     descriptions = [value for value in parser.meta_descriptions if value]
     if len(descriptions) != 1:
         errors.append("index.html: 必须有一个非空的 meta description")
-    if parser.stylesheets != ["assets/style.css"]:
-        errors.append("index.html: 必须只引用公共样式 assets/style.css")
+    if not has_stylesheet(parser, "assets/style.css"):
+        errors.append("index.html: 必须只引用带版本参数的公共样式 assets/style.css?v=...")
     if parser.class_counts["post-card"] != len(parser.times):
         errors.append("index.html: 每张文章卡片必须包含一个日期")
     if parser.class_counts["post-card"] != parser.class_counts["post-summary"]:
@@ -318,8 +333,8 @@ def validate_about(errors: list[str]) -> None:
     descriptions = [value for value in parser.meta_descriptions if value]
     if len(descriptions) != 1:
         errors.append("about.html: 必须有一个非空的 meta description")
-    if parser.stylesheets != ["assets/style.css"]:
-        errors.append("about.html: 必须只引用公共样式 assets/style.css")
+    if not has_stylesheet(parser, "assets/style.css"):
+        errors.append("about.html: 必须只引用带版本参数的公共样式 assets/style.css?v=...")
     if parser.class_counts["post"] != 1:
         errors.append("about.html: 必须有一个 <article class=\"post\">")
     if len(parser.h1s) != 1 or not parser.h1s[0][1]:

@@ -38,7 +38,7 @@ body {
 main,
 .site-footer {
   width: calc(100% - 40px);
-  max-width: 820px;
+  max-width: 960px;
   margin-right: auto;
   margin-left: auto;
 }
@@ -46,7 +46,7 @@ main,
 body.has-toc .site-header,
 body.has-toc main,
 body.has-toc .site-footer {
-  max-width: 1160px;
+  max-width: 1360px;
 }
 
 a {
@@ -182,7 +182,7 @@ main {
 }
 
 .post-header {
-  max-width: 930px;
+  max-width: 1080px;
   margin: 0 auto 38px;
   padding-bottom: 32px;
   border-bottom: 1px solid var(--line);
@@ -241,22 +241,26 @@ body.has-toc .post-header {
 
 .post-layout {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 58px;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 64px;
   align-items: start;
   margin-top: 38px;
 }
 
 .post-layout > .article-toc {
+  grid-column: 1;
+  grid-row: 1;
   position: sticky;
   top: 24px;
   margin: 0;
 }
 
 .post-layout > .post {
+  grid-column: 2;
+  grid-row: 1;
   width: 100%;
   min-width: 0;
-  max-width: 820px;
+  max-width: 1056px;
   margin: 0;
 }
 
@@ -320,7 +324,7 @@ body.has-toc .post-header {
 
 .post {
   min-width: 0;
-  max-width: 820px;
+  max-width: 960px;
   margin: 0 auto;
 }
 
@@ -513,6 +517,101 @@ th {
   line-height: 1.65;
 }
 
+.post-share {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  margin-top: 55px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(45, 38, 28, 0.05);
+}
+
+.post .post-share-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.post .post-share-hint {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.post-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.post-share-button {
+  cursor: pointer;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.post-share-button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.post-share-button:focus-visible,
+.post-share-qr summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.post-share-status {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.post-share-qr {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.post-share-qr summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.post-share-qr-code {
+  width: 164px;
+  margin-top: 10px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  line-height: 0;
+}
+
+.post-share-qr-code svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .site-footer {
   margin-top: 64px;
   padding: 28px 0 40px;
@@ -536,7 +635,7 @@ body.has-toc .site-footer p {
   text-align: left;
 }
 
-@media (min-width: 861px) {
+@media (min-width: 1001px) {
   .article-toc summary {
     cursor: default;
   }
@@ -546,11 +645,18 @@ body.has-toc .site-footer p {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1000px) {
+  .post-layout {
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 36px;
+  }
+}
+
+@media (max-width: 720px) {
   body.has-toc .site-header,
   body.has-toc main,
   body.has-toc .site-footer {
-    max-width: 820px;
+    max-width: 960px;
   }
 
   .post-layout {
@@ -559,13 +665,17 @@ body.has-toc .site-footer p {
   }
 
   .post-layout > .article-toc {
+    grid-column: auto;
+    grid-row: auto;
     position: static;
-    max-width: 820px;
+    max-width: 960px;
     margin: 0 auto 30px;
   }
 
   .post-layout > .post {
-    max-width: 820px;
+    grid-column: auto;
+    grid-row: auto;
+    max-width: 960px;
     margin: 0 auto;
   }
 
@@ -587,6 +697,16 @@ body.has-toc .site-footer p {
 
   .post li {
     font-size: 16px;
+  }
+
+  .post-share {
+    display: block;
+    margin-top: 42px;
+    padding: 18px;
+  }
+
+  .post-share-qr {
+    display: none;
   }
 }
 

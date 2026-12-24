@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="第一篇文章，用于说明如何发布 HTML 文章。">
     <title>开始写第一篇文章｜我的文章</title>
-    <link rel="stylesheet" href="../assets/style.css">
+    <link rel="stylesheet" href="../assets/style.css?v=20261224-04">
   </head>
   <body>
     <header class="site-header">
@@ -52,11 +52,29 @@
   padding: 24px;
   border-radius: 12px;
 }</code></pre>
+
+        <footer class="post-share" aria-label="分享这篇文章">
+          <div class="post-share-copy">
+            <p class="post-share-title">分享这篇文章</p>
+            <p class="post-share-hint">发给朋友，或复制链接保存。</p>
+            <div class="post-share-actions">
+              <button class="post-share-button" type="button" data-share-native hidden>分享给朋友</button>
+              <button class="post-share-button" type="button" data-share-copy>复制链接</button>
+              <span class="post-share-status" role="status" aria-live="polite" data-share-status></span>
+            </div>
+          </div>
+          <details class="post-share-qr">
+            <summary>扫码在手机上打开</summary>
+            <div class="post-share-qr-code" data-share-qr></div>
+          </details>
+        </footer>
       </article>
     </main>
 
     <footer class="site-footer">
       <p>由 GitHub Pages 发布</p>
     </footer>
+    <script src="../assets/vendor/qrcode.js" defer></script>
+    <script src="../assets/share.js" defer></script>
   </body>
 </html>
