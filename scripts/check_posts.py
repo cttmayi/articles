@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 POSTS_DIR = ROOT / "posts"
 INDEX = ROOT / "index.html"
 ABOUT = ROOT / "about.html"
+TEMPLATE = ROOT / "templates" / "post.html"
 STYLESHEET = ROOT / "assets" / "style.css"
 GITHUB_URL = "https://github.com/cttmayi/articles"
 POST_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.html$")
@@ -341,6 +342,22 @@ def validate_about(errors: list[str]) -> None:
         errors.append("about.html: 必须有一个非空的 <h1>")
 
 
+def validate_template(errors: list[str]) -> None:
+    if not TEMPLATE.is_file():
+        errors.append("templates/post.html: 文件不存在")
+        return
+    text, parser = parse_page(TEMPLATE)
+    if not has_stylesheet(parser, "../assets/style.css"):
+        errors.append("templates/post.html: 必须只引用带版本参数的公共样式 ../assets/style.css?v=...")
+    if parser.class_counts["post"] != 1:
+        errors.append("templates/post.html: 必须有一个 <article class=\"post\">")
+    if parser.class_counts["post-share"] != 1:
+        errors.append("templates/post.html: 必须有一个 .post-share 分享区")
+    expected_scripts = ["../assets/vendor/qrcode.js", "../assets/share.js"]
+    if parser.script_srcs != expected_scripts:
+        errors.append(f"templates/post.html: 必须依次加载 {', '.join(expected_scripts)}")
+
+
 def main() -> int:
     if not STYLESHEET.is_file():
         print("检查失败：缺少公共样式文件 assets/style.css", file=sys.stderr)
@@ -355,6 +372,7 @@ def main() -> int:
         validate_post(post, errors)
     validate_index(errors)
     validate_about(errors)
+    validate_template(errors)
 
     if errors:
         print(f"检查失败，共有 {len(errors)} 个问题：", file=sys.stderr)
