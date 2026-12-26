@@ -9,8 +9,14 @@
       return;
     }
 
-    var pageUrl = window.location.origin + window.location.pathname;
-    var pageTitle = document.title.replace(/｜我的文章$/, "");
+    var pageUrl = window.location.href.split("#")[0].split("?")[0];
+    var ogTitle = document.querySelector('meta[property="og:title"]');
+    var heading = document.querySelector("h1");
+    var pageTitle = (
+      (ogTitle && ogTitle.content) ||
+      (heading && heading.textContent.trim()) ||
+      document.title.split("｜")[0]
+    ).trim();
     var nativeButton = shareRoot.querySelector("[data-share-native]");
     var copyButton = shareRoot.querySelector("[data-share-copy]");
     var status = shareRoot.querySelector("[data-share-status]");

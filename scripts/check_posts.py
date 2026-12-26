@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Check that posts follow the site's structure and linking rules."""
+"""Validate the GitHub Pages site using the shared HTML article skill."""
 
 from collections import Counter, defaultdict
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 import re
+import subprocess
 import sys
 
 
@@ -13,15 +14,36 @@ ROOT = Path(__file__).resolve().parent.parent
 POSTS_DIR = ROOT / "posts"
 INDEX = ROOT / "index.html"
 ABOUT = ROOT / "about.html"
-TEMPLATE = ROOT / "templates" / "post.html"
-STYLESHEET = ROOT / "assets" / "style.css"
+SKILL_ROOT = ROOT / "skills" / "html-article"
+SKILL_VALIDATOR = SKILL_ROOT / "scripts" / "validate_article.py"
 GITHUB_URL = "https://github.com/cttmayi/articles"
 POST_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.html$")
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+STYLESHEET_PATH = "skills/html-article/assets/style.css"
+POST_ASSET_PREFIX = "../skills/html-article/assets"
+POST_MEDIA_PREFIX = "../assets"
 VOID_TAGS = {
     "area", "base", "br", "col", "embed", "hr", "img", "input",
     "link", "meta", "param", "source", "track", "wbr",
 }
+REQUIRED_SKILL_FILES = [
+    "SKILL.md",
+    "templates/article.html",
+    "assets/style.css",
+    "assets/share.js",
+    "assets/vendor/qrcode.js",
+    "scripts/new_article.py",
+    "scripts/sync_toc.py",
+    "scripts/validate_article.py",
+    "references/components.md",
+]
+LEGACY_DUPLICATES = [
+    "STYLE_GUIDE.md",
+    "templates/post.html",
+    "assets/style.css",
+    "assets/share.js",
+    "assets/vendor/qrcode.js",
+]
 
 
 class PageParser(HTMLParser):
@@ -34,16 +56,12 @@ class PageParser(HTMLParser):
         self.style_tag_lines: list[int] = []
         self.inline_style_lines: list[int] = []
         self.urls: list[tuple[int, str, str]] = []
-        self.image_srcs: list[tuple[int, str, str]] = []
-        self.video_srcs: list[tuple[int, str, str]] = []
         self.times: list[tuple[int, str]] = []
         self.class_counts: Counter[str] = Counter()
         self.card_hrefs: list[tuple[int, str]] = []
         self.back_link_hrefs: list[tuple[int, str]] = []
-        self.site_nav_hrefs: list[tuple[int, str]] = []
-        self.article_toc_hrefs: list[tuple[int, str]] = []
+        self.site_nav_links: list[tuple[int, str, str]] = []
         self.ids: list[tuple[int, str]] = []
-        self.body_classes: set[str] = set()
         self.script_srcs: list[str] = []
         self.title_parts: list[str] = []
         self.h1_parts: list[str] = []
@@ -67,16 +85,12 @@ class PageParser(HTMLParser):
             "title_capture": tag == "title",
             "h1_capture": tag == "h1",
         }
-
         for class_name in classes:
             self.class_counts[class_name] += 1
 
-        if tag == "body":
-            self.body_classes.update(classes)
         element_id = attr_map.get("id", "").strip()
         if element_id:
             self.ids.append((line, element_id))
-
         if tag == "html":
             self.html_langs.append(attr_map.get("lang", ""))
         if tag == "meta" and attr_map.get("name", "").lower() == "description":
@@ -92,11 +106,6 @@ class PageParser(HTMLParser):
             value = attr_map.get(attr_name, "").strip()
             if value:
                 self.urls.append((line, attr_name, value))
-                if tag == "img" and attr_name == "src":
-                    self.image_srcs.append((line, attr_name, value))
-                if tag == "video" and attr_name == "src":
-                    self.video_srcs.append((line, attr_name, value))
-
         if tag == "a":
             href = attr_map.get("href", "").strip()
             in_card = self._has_ancestor_class("post-card") or "post-card" in classes
@@ -105,15 +114,13 @@ class PageParser(HTMLParser):
             if href and (self._has_ancestor_class("back-link") or "back-link" in classes):
                 self.back_link_hrefs.append((line, href))
             if href and (self._has_ancestor_class("site-nav") or "site-nav" in classes):
-                self.site_nav_hrefs.append((line, href))
-            if href and (self._has_ancestor_class("article-toc") or "article-toc" in classes):
-                self.article_toc_hrefs.append((line, href))
-
+                self.site_nav_links.append(
+                    (line, href, attr_map.get("aria-current", "").strip())
+                )
         if tag == "time":
             self.times.append((line, attr_map.get("datetime", "").strip()))
         if tag == "script" and attr_map.get("src", "").strip():
             self.script_srcs.append(attr_map["src"].strip())
-
         if tag not in VOID_TAGS:
             self.stack.append(entry)
 
@@ -181,6 +188,32 @@ def has_stylesheet(parser: PageParser, expected_path: str) -> bool:
     return parsed.path == expected_path and bool(parsed.query)
 
 
+def validate_site_nav(path: Path, parser: PageParser, errors: list[str]) -> None:
+    rel = path.relative_to(ROOT)
+    if parser.class_counts["site-brand"] != 1:
+        errors.append(f"{rel}: 必须有一个 .site-brand 站点标识")
+    if parser.class_counts["site-nav"] != 1:
+        errors.append(f"{rel}: 必须有一个 .site-nav 主导航")
+        return
+
+    prefix = "../" if path.parent != ROOT else ""
+    expected = [f"{prefix}index.html", f"{prefix}about.html", GITHUB_URL]
+    actual = [href for _, href, _ in parser.site_nav_links]
+    if actual != expected:
+        errors.append(
+            f"{rel}: 主导航必须依次链接文章、关于和 GitHub（应为 {', '.join(expected)}）"
+        )
+    current = "true" if path.parent == POSTS_DIR else "page"
+    index_current = [value for _, href, value in parser.site_nav_links if href.endswith("index.html")]
+    about_current = [value for _, href, value in parser.site_nav_links if href.endswith("about.html")]
+    if path == ABOUT:
+        if about_current != [current]:
+            errors.append("about.html: 关于链接必须设置 aria-current=\"page\"")
+    elif index_current != [current]:
+        target = "aria-current=\"true\"" if current == "true" else "aria-current=\"page\""
+        errors.append(f"{rel}: 文章链接必须设置 {target}")
+
+
 def validate_common(path: Path, text: str, parser: PageParser, errors: list[str]) -> None:
     rel = path.relative_to(ROOT)
     if not text.lstrip().lower().startswith("<!doctype html>"):
@@ -204,44 +237,39 @@ def validate_common(path: Path, text: str, parser: PageParser, errors: list[str]
     validate_site_nav(path, parser, errors)
 
 
-def validate_site_nav(path: Path, parser: PageParser, errors: list[str]) -> None:
-    rel = path.relative_to(ROOT)
-    if parser.class_counts["site-brand"] != 1:
-        errors.append(f"{rel}: 必须有一个 .site-brand 站点标识")
-    if parser.class_counts["site-nav"] != 1:
-        errors.append(f"{rel}: 必须有一个 .site-nav 主导航")
+def validate_skill_layout(errors: list[str]) -> None:
+    for relative in REQUIRED_SKILL_FILES:
+        if not (SKILL_ROOT / relative).is_file():
+            errors.append(f"skills/html-article/{relative}: 必需文件不存在")
+    for relative in LEGACY_DUPLICATES:
+        if (ROOT / relative).exists():
+            errors.append(
+                f"{relative}: 与 Skill 重复的旧副本必须删除，公共资源统一使用 skills/html-article/"
+            )
+
+
+def run_skill_validator(path: Path, errors: list[str]) -> None:
+    if not SKILL_VALIDATOR.is_file():
         return
-
-    prefix = "../" if path.parent != ROOT else ""
-    expected = [f"{prefix}index.html", f"{prefix}about.html", GITHUB_URL]
-    actual = [href for _, href in parser.site_nav_hrefs]
-    if actual != expected:
-        errors.append(
-            f"{rel}: 主导航必须依次链接文章、关于和 GitHub（应为 {', '.join(expected)}）"
-        )
-
-
-def validate_article_toc(path: Path, parser: PageParser, errors: list[str]) -> None:
-    rel = path.relative_to(ROOT)
-    toc_count = parser.class_counts["article-toc"]
-    if toc_count == 0:
-        return
-    if toc_count != 1:
-        errors.append(f"{rel}: 只能有一个 .article-toc 文章目录")
-    if "has-toc" not in parser.body_classes:
-        errors.append(f"{rel}: 含文章目录的页面必须在 <body> 上添加 has-toc 类")
-    if parser.class_counts["post-layout"] != 1:
-        errors.append(f"{rel}: 文章目录必须放在一个 .post-layout 容器中")
-    if not parser.article_toc_hrefs:
-        errors.append(f"{rel}: 文章目录不能为空")
-        return
-
-    targets = {value for _, value in parser.ids}
-    for line, href in parser.article_toc_hrefs:
-        if not href.startswith("#") or href == "#":
-            errors.append(f"{rel}:{line}: 文章目录只能链接到当前页面的章节锚点")
-        elif unquote(href[1:]) not in targets:
-            errors.append(f"{rel}:{line}: 文章目录指向的章节不存在：{href}")
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(SKILL_VALIDATOR),
+            str(path),
+            "--asset-prefix",
+            POST_ASSET_PREFIX,
+            "--media-prefix",
+            POST_MEDIA_PREFIX,
+        ],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+    )
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip()
+        for line in detail.splitlines():
+            if line.strip():
+                errors.append(line.removeprefix("- "))
 
 
 def validate_post(path: Path, errors: list[str]) -> None:
@@ -249,44 +277,16 @@ def validate_post(path: Path, errors: list[str]) -> None:
     if not POST_NAME.fullmatch(path.name):
         errors.append(f"{rel}: 文件名必须是小写英文、数字和连字符，并以 .html 结尾")
 
+    run_skill_validator(path, errors)
     text, parser = parse_page(path)
     validate_common(path, text, parser, errors)
-    validate_article_toc(path, parser, errors)
 
-    descriptions = [value for value in parser.meta_descriptions if value]
-    if len(descriptions) != 1:
-        errors.append(f"{rel}: 必须有一个非空的 meta description")
-    if not parser.title or not parser.title.endswith("｜我的文章"):
+    if not parser.title.endswith("｜我的文章"):
         errors.append(f"{rel}: <title> 必须为“文章标题｜我的文章”")
-    if not has_stylesheet(parser, "../assets/style.css"):
-        errors.append(f"{rel}: 必须只引用带版本参数的公共样式 ../assets/style.css?v=...")
-    if parser.class_counts["post"] != 1:
-        errors.append(f"{rel}: 必须有一个 <article class=\"post\">")
-    if parser.class_counts["post-header"] != 1:
-        errors.append(f"{rel}: 必须有一个 <header class=\"post-header\">")
-    if len(parser.h1s) != 1 or not parser.h1s[0][1]:
-        errors.append(f"{rel}: 必须有一个非空的 <h1>")
-    elif parser.title and parser.h1s[0][1] != parser.title.removesuffix("｜我的文章"):
-        errors.append(f"{rel}: <h1> 与 <title> 中的文章标题不一致")
     if not parser.back_link_hrefs or "../index.html" not in [href for _, href in parser.back_link_hrefs]:
         errors.append(f"{rel}: 必须包含返回 ../index.html 的 .back-link 链接")
     if len(parser.times) != 1 or not ISO_DATE.fullmatch(parser.times[0][1]):
         errors.append(f"{rel}: 必须有且只有一个 YYYY-MM-DD 格式的 <time datetime>")
-    if parser.class_counts["post-share"] != 1:
-        errors.append(f"{rel}: 必须有一个 .post-share 分享区")
-    expected_scripts = ["../assets/vendor/qrcode.js", "../assets/share.js"]
-    if parser.script_srcs != expected_scripts:
-        errors.append(f"{rel}: 必须依次加载 {', '.join(expected_scripts)}")
-    for line, _, src in parser.image_srcs:
-        if src.startswith("../assets/images/") and not (path.parent / src).resolve().is_file():
-            errors.append(f"{rel}:{line}: 图片不存在：{src}")
-        elif not src.startswith(("../assets/images/", "http://", "https://")):
-            errors.append(f"{rel}:{line}: 文章本地图片必须放在 ../assets/images/")
-    for line, _, src in parser.video_srcs:
-        if src.startswith("../assets/videos/") and not (path.parent / src).resolve().is_file():
-            errors.append(f"{rel}:{line}: 视频不存在：{src}")
-        elif not src.startswith(("../assets/videos/", "http://", "https://")):
-            errors.append(f"{rel}:{line}: 文章本地视频必须放在 ../assets/videos/")
 
 
 def validate_index(errors: list[str]) -> None:
@@ -295,13 +295,11 @@ def validate_index(errors: list[str]) -> None:
         return
     text, parser = parse_page(INDEX)
     validate_common(INDEX, text, parser, errors)
-    if parser.html_langs != ["zh-CN"]:
-        errors.append("index.html: 页面语言必须为 zh-CN")
     descriptions = [value for value in parser.meta_descriptions if value]
     if len(descriptions) != 1:
         errors.append("index.html: 必须有一个非空的 meta description")
-    if not has_stylesheet(parser, "assets/style.css"):
-        errors.append("index.html: 必须只引用带版本参数的公共样式 assets/style.css?v=...")
+    if not has_stylesheet(parser, STYLESHEET_PATH):
+        errors.append("index.html: 必须只引用带版本参数的 Skill 公共样式")
     if parser.class_counts["post-card"] != len(parser.times):
         errors.append("index.html: 每张文章卡片必须包含一个日期")
     if parser.class_counts["post-card"] != parser.class_counts["post-summary"]:
@@ -334,45 +332,32 @@ def validate_about(errors: list[str]) -> None:
     descriptions = [value for value in parser.meta_descriptions if value]
     if len(descriptions) != 1:
         errors.append("about.html: 必须有一个非空的 meta description")
-    if not has_stylesheet(parser, "assets/style.css"):
-        errors.append("about.html: 必须只引用带版本参数的公共样式 assets/style.css?v=...")
+    if not has_stylesheet(parser, STYLESHEET_PATH):
+        errors.append("about.html: 必须只引用带版本参数的 Skill 公共样式")
     if parser.class_counts["post"] != 1:
         errors.append("about.html: 必须有一个 <article class=\"post\">")
     if len(parser.h1s) != 1 or not parser.h1s[0][1]:
         errors.append("about.html: 必须有一个非空的 <h1>")
 
 
-def validate_template(errors: list[str]) -> None:
-    if not TEMPLATE.is_file():
-        errors.append("templates/post.html: 文件不存在")
-        return
-    text, parser = parse_page(TEMPLATE)
-    if not has_stylesheet(parser, "../assets/style.css"):
-        errors.append("templates/post.html: 必须只引用带版本参数的公共样式 ../assets/style.css?v=...")
-    if parser.class_counts["post"] != 1:
-        errors.append("templates/post.html: 必须有一个 <article class=\"post\">")
-    if parser.class_counts["post-share"] != 1:
-        errors.append("templates/post.html: 必须有一个 .post-share 分享区")
-    expected_scripts = ["../assets/vendor/qrcode.js", "../assets/share.js"]
-    if parser.script_srcs != expected_scripts:
-        errors.append(f"templates/post.html: 必须依次加载 {', '.join(expected_scripts)}")
-
-
 def main() -> int:
-    if not STYLESHEET.is_file():
-        print("检查失败：缺少公共样式文件 assets/style.css", file=sys.stderr)
-        return 1
     post_files = sorted(POSTS_DIR.glob("*.html"))
     if not post_files:
         print("检查失败：posts/ 目录中没有文章", file=sys.stderr)
         return 1
 
     errors: list[str] = []
+    validate_skill_layout(errors)
+    if errors:
+        print(f"检查失败，共有 {len(errors)} 个问题：", file=sys.stderr)
+        for error in errors:
+            print(f"- {error}", file=sys.stderr)
+        return 1
+
     for post in post_files:
         validate_post(post, errors)
     validate_index(errors)
     validate_about(errors)
-    validate_template(errors)
 
     if errors:
         print(f"检查失败，共有 {len(errors)} 个问题：", file=sys.stderr)
@@ -380,7 +365,7 @@ def main() -> int:
             print(f"- {error}", file=sys.stderr)
         return 1
 
-    print(f"检查通过：{len(post_files)} 篇文章均符合站点规范。")
+    print(f"检查通过：{len(post_files)} 篇文章及站点页面均符合规范。")
     return 0
 
 

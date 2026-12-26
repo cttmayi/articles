@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="{{DESCRIPTION}}">
+    <meta property="og:title" content="{{TITLE}}">
+    <meta property="og:description" content="{{DESCRIPTION}}">
+    <title>{{TITLE}}｜{{SITE_TITLE}}</title>
+    <link rel="stylesheet" href="{{STYLESHEET_HREF}}">
+  </head>
+  <body class="has-toc">
+    <header class="site-header">
+      <div class="site-brand">
+        <a class="site-title" href="{{HOME_HREF}}">{{SITE_TITLE}}</a>
+        <p class="site-description">{{SITE_DESCRIPTION}}</p>
+      </div>
+      <nav class="site-nav" aria-label="主导航">
+{{NAV_HTML}}
+      </nav>
+    </header>
+
+    <main>
+{{BACK_LINK_HTML}}
+      <header class="post-header">
+{{EYEBROW_HTML}}
+        <h1>{{TITLE}}</h1>
+        <p class="post-summary">{{DESCRIPTION}}</p>
+        <p class="post-meta">
+          <span>发布：<time datetime="{{DATE_ISO}}">{{DATE_DISPLAY}}</time></span>
+        </p>
+      </header>
+
+      <div class="post-layout">
+        <details class="article-toc" open>
+          <summary>文章目录</summary>
+          <ol>
+<!-- TOC:START -->
+            <li><a href="#section-one">第一部分</a></li>
+            <li><a href="#section-two">第二部分</a></li>
+<!-- TOC:END -->
+          </ol>
+        </details>
+
+        <article class="post" id="article">
+{{BODY}}
+
+          <footer class="post-share" aria-label="分享这篇文章">
+            <div class="post-share-copy">
+              <p class="post-share-title">分享这篇文章</p>
+              <p class="post-share-hint">发给朋友，或复制链接保存。</p>
+              <div class="post-share-actions">
+                <button class="post-share-button" type="button" data-share-native hidden>分享给朋友</button>
+                <button class="post-share-button" type="button" data-share-copy>复制链接</button>
+                <span class="post-share-status" role="status" aria-live="polite" data-share-status></span>
+              </div>
+            </div>
+            <details class="post-share-qr">
+              <summary>扫码在手机上打开</summary>
+              <div class="post-share-qr-code" data-share-qr></div>
+            </details>
+          </footer>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <p>{{FOOTER_NOTE}}</p>
+    </footer>
+    <script src="{{QRCODE_SCRIPT_SRC}}" defer></script>
+    <script src="{{SHARE_SCRIPT_SRC}}" defer></script>
+  </body>
+</html>
